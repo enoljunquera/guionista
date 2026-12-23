@@ -12,6 +12,9 @@ const A = G.app = {
   dOpts: JSON.parse(localStorage.getItem('guionista.dossier') || 'null') || { ...G.dossier.defaults },
 
   async start() {
+    I18N.apply(document.body);
+    $('#script').lang = LANG;
+    $$('.langs button').forEach(b => b.classList.toggle('on', b.dataset.cmd === 'lang:' + LANG));
     if (localStorage.getItem('guionista.theme') === 'dark') document.body.classList.add('dark');
     const st = document.createElement('style'); st.textContent = window.FONT_CSS || ''; document.head.appendChild(st);
     E.init($('#script'));
@@ -24,7 +27,7 @@ const A = G.app = {
       const last = localStorage.getItem('guionista.last');
       if (last) p = await G.db.get('projects', last);
       if (!p) { const all = await G.db.all('projects'); p = all.sort((a, b) => b.updated - a.updated)[0]; }
-    } catch (e) { console.error(e); this.toast('No se pudo abrir el almacenamiento del navegador: ' + e.message); }
+    } catch (e) { console.error(e); this.toast(T('No se pudo abrir el almacenamiento del navegador: {0}', e.message)); }
     if (!p) { p = this.sample(); await this.saveDB(p); }
     await this.load(p);
   },
@@ -40,7 +43,7 @@ const A = G.app = {
     this.fileHandle = null; this.fileDirty = false;
     E.load(p.elements);
     $('#page').classList.toggle('letter', p.settings.paper === 'Letter');
-    document.title = (p.meta.title || 'Sin título') + ' — Guionista';
+    document.title = (p.meta.title || T('Sin título')) + ' — Guionista';
     this.curStruct = null;
     this.refresh();
     const first = E.root.firstElementChild;
@@ -52,7 +55,7 @@ const A = G.app = {
     await G.db.put('projects', JSON.parse(JSON.stringify(p)));
     this.savedAt = Date.now(); this.status();
   },
-  saveSoon: G.debounce(() => A.saveDB().catch(e => A.toast('Error al guardar: ' + e.message)), 800),
+  saveSoon: G.debounce(() => A.saveDB().catch(e => A.toast(T('Error al guardar: {0}', e.message))), 800),
   touch() { this.fileDirty = true; this.saveSoon(); this.status(); },
 
   onChange(struct) {
@@ -125,7 +128,7 @@ const A = G.app = {
       if (!e.dataTransfer.files.length) return;
       e.preventDefault();
       const f = e.dataTransfer.files[0];
-      if (/^(image|video)\//.test(f.type)) { const id = this.curStruct; if (id) this.addMediaFiles([...e.dataTransfer.files], { card: id }); else this.toast('Coloca el cursor en una escena para añadirle referencias'); }
+      if (/^(image|video)\//.test(f.type)) { const id = this.curStruct; if (id) this.addMediaFiles([...e.dataTransfer.files], { card: id }); else this.toast(T('Coloca el cursor en una escena para añadirle referencias')); }
       else this.openFile(f);
     });
     // pegar imágenes o vídeos copiados (del navegador, del Explorador, capturas de pantalla…)
@@ -158,14 +161,20 @@ const A = G.app = {
     redo() { E.root.focus(); E.redo(); },
     find() { $('#findBar').hidden = false; const s = getSelection().toString(); if (s && !s.includes('\n')) $('#findIn').value = s; $('#findIn').focus(); $('#findIn').select(); },
     gotoScene() {
-      const n = prompt('Ir a la escena número:'); if (!n) return;
+      const n = prompt(T('Ir a la escena número:')); if (!n) return;
       const sc = E.els().filter(x => x.dataset.t === 'scene')[parseInt(n, 10) - 1];
-      if (sc) { this.setView('script'); E.gotoId(sc.dataset.id); } else this.toast('No existe la escena ' + n);
+      if (sc) { this.setView('script'); E.gotoId(sc.dataset.id); } else this.toast(T('No existe la escena {0}', n));
     },
     report(kind) { this.reportModal(kind); },
     focus() { document.body.classList.toggle('focus'); this.pageMarks(); },
     theme() { document.body.classList.toggle('dark'); localStorage.setItem('guionista.theme', document.body.classList.contains('dark') ? 'dark' : 'light'); },
     help() { this.helpModal(); },
+    async lang(l) {
+      if (!l || l === LANG) return;
+      try { localStorage.setItem('guionista.lang', l); } catch { }
+      try { this.p.elements = E.serialize(); await this.saveDB(); } catch (e) { console.error(e); }
+      location.reload();
+    },
     dossier() { this.setView('dossier'); },
     addChapter() { this.insertStruct('chapter'); },
     addSequence() { this.insertStruct('sequence'); },
@@ -205,23 +214,23 @@ const A = G.app = {
   // ---------------- estado ----------------
   statusType(el) {
     $('#stType').textContent = el ? G.TYPES[el.dataset.t].name : '';
-    if (el) { const i = E.els().indexOf(el); $('#stPage').textContent = `Página ${this.pages[i] || 1} de ${this.total}`; }
+    if (el) { const i = E.els().indexOf(el); $('#stPage').textContent = T('Página {0} de {1}', this.pages[i] || 1, this.total); }
   },
   status() {
     if (!this.p) return;
     const els = this.p.elements;
     const scenes = els.filter(e => e.t === 'scene').length;
     const words = els.reduce((a, e) => a + (e.t === 'note' ? 0 : G.wordCount(G.htmlToText(e.h))), 0);
-    $('#stCount').textContent = `${scenes} escenas · ${words.toLocaleString('es')} palabras · ≈${this.total} págs.`;
-    const t = this.savedAt ? new Date(this.savedAt).toLocaleTimeString('es', { hour: '2-digit', minute: '2-digit' }) : '';
-    $('#stSave').textContent = (t ? `Autoguardado ${t}` : '') + (this.fileDirty ? ' · sin guardar en archivo (Ctrl+S)' : this.fileHandle ? ' · archivo al día ✓' : '');
+    $('#stCount').textContent = T('{0} escenas · {1} palabras · ≈{2} págs.', scenes, words.toLocaleString(LANG), this.total);
+    const t = this.savedAt ? new Date(this.savedAt).toLocaleTimeString(LANG, { hour: '2-digit', minute: '2-digit' }) : '';
+    $('#stSave').textContent = (t ? T('Autoguardado {0}', t) : '') + (this.fileDirty ? T(' · sin guardar en archivo (Ctrl+S)') : this.fileHandle ? T(' · archivo al día ✓') : '');
   },
   pageMarks() {
     const box = $('#marks'); if (!box || this.view !== 'script') return;
     const els = E.els(); let h = '', prev = 1;
     els.forEach((el, i) => {
       const pg = this.pages[i] || prev;
-      if (pg !== prev && i > 0) h += `<div class="pm" style="top:${el.offsetTop - 4}px"><span>pág. ${pg}</span></div>`;
+      if (pg !== prev && i > 0) h += `<div class="pm" style="top:${el.offsetTop - 4}px"><span>${T('pág. {0}', pg)}</span></div>`;
       prev = pg;
     });
     box.innerHTML = h + '<div class="tlabel" id="tlabel"></div>';
@@ -241,15 +250,15 @@ const A = G.app = {
     els.forEach((e, i) => {
       if (!G.isStruct(e.t)) return;
       if (e.t === 'scene') num++;
-      const txt = G.printText(e) || ({ scene: 'Escena sin encabezado', chapter: 'Capítulo sin título', sequence: 'Secuencia sin título' })[e.t];
+      const txt = G.printText(e) || ({ scene: T('Escena sin encabezado'), chapter: T('Capítulo sin título'), sequence: T('Secuencia sin título') })[e.t];
       const c = this.p.cards[e.id] || {};
       if (f && !(txt + ' ' + (c.synopsis || '')).toLowerCase().includes(f)) return;
       html += `<div class="ti ${e.t} ${e.id === this.curStruct ? 'cur' : ''}" draggable="true" data-id="${e.id}">
         ${e.t === 'scene' ? `<span class="n">${num}</span><span class="dot" style="background:${c.color || 'transparent'}"></span>` : ''}
         <div class="tx"><div class="h">${esc(txt)}</div>${c.synopsis ? `<div class="s">${esc(c.synopsis)}</div>` : ''}</div>
-        ${c.media?.length ? `<span class="clip" title="Referencias">▣${c.media.length}</span>` : ''}<span class="pg">${this.pages[i] || ''}</span></div>`;
+        ${c.media?.length ? `<span class="clip" title="${T('Referencias')}">▣${c.media.length}</span>` : ''}<span class="pg">${this.pages[i] || ''}</span></div>`;
     });
-    $('#tree').innerHTML = html ? html + '<div class="tree-end"></div>' : `<div class="empty">Aún no hay escenas.<br>Escribe un encabezado (INT./EXT.) o usa los botones de arriba para crear capítulos, secuencias y escenas.</div>`;
+    $('#tree').innerHTML = html ? html + '<div class="tree-end"></div>' : `<div class="empty">${T('Aún no hay escenas.<br>Escribe un encabezado (INT./EXT.) o usa los botones de arriba para crear capítulos, secuencias y escenas.')}</div>`;
   },
   wireTree() {
     const tree = $('#tree');
@@ -276,20 +285,20 @@ const A = G.app = {
   renderCard(id = this.curStruct) {
     const box = $('#card');
     const e = id && this.p.elements.find(x => x.id === id);
-    if (!e) { box.innerHTML = `<div class="empty">Coloca el cursor dentro de una escena, secuencia o capítulo para ver su ficha: sinopsis, notas, color e imágenes o vídeos de referencia.</div>`; return; }
+    if (!e) { box.innerHTML = `<div class="empty">${T('Coloca el cursor dentro de una escena, secuencia o capítulo para ver su ficha: sinopsis, notas, color e imágenes o vídeos de referencia.')}</div>`; return; }
     const c = this.p.cards[id] || {};
     box.innerHTML = `
       <div class="kind">${G.TYPES[e.t].name}</div>
-      <div class="hd" style="--cc:${c.color || 'var(--line)'}">${esc(G.printText(e) || '(sin título)')}</div>
+      <div class="hd" style="--cc:${c.color || 'var(--line)'}">${esc(G.printText(e) || T('(sin título)'))}</div>
       <label class="f">Color</label>
-      <div class="colors">${COLORS.map(col => `<button data-col="${col}" class="${(c.color || '') === col ? 'on' : ''}" style="background:${col || 'var(--paper)'}" title="${col || 'Sin color'}">${col ? '' : '⦸'}</button>`).join('')}</div>
-      <label class="f">Sinopsis</label>
-      <textarea id="cSyn" rows="4" placeholder="¿Qué pasa en esta ${e.t === 'scene' ? 'escena' : e.t === 'sequence' ? 'secuencia' : 'parte'}?">${esc(c.synopsis || '')}</textarea>
-      <label class="f">Notas</label>
-      <textarea id="cNotes" rows="3" placeholder="Ideas, producción, música, casting…">${esc(c.notes || '')}</textarea>
-      <label class="f">Referencias visuales</label>
-      <div class="drop" id="cDrop" tabindex="0" data-paste="card:${esc(id)}" title="Copia una imagen (en el navegador, el Explorador o una captura) y pulsa Ctrl+V con el ratón encima">Arrastra aquí imágenes o vídeos,<br>o cópialos y pégalos con <b>Ctrl+V</b><br>
-        <button id="cAdd">+ Imagen / vídeo</button><button id="cPaste">📋 Pegar</button><button id="cLink">+ Enlace (YouTube, Vimeo…)</button></div>
+      <div class="colors">${COLORS.map(col => `<button data-col="${col}" class="${(c.color || '') === col ? 'on' : ''}" style="background:${col || 'var(--paper)'}" title="${col || T('Sin color')}">${col ? '' : '⦸'}</button>`).join('')}</div>
+      <label class="f">${T('Sinopsis')}</label>
+      <textarea id="cSyn" rows="4" placeholder="${e.t === 'scene' ? T('¿Qué pasa en esta escena?') : e.t === 'sequence' ? T('¿Qué pasa en esta secuencia?') : T('¿Qué pasa en esta parte?')}">${esc(c.synopsis || '')}</textarea>
+      <label class="f">${T('Notas')}</label>
+      <textarea id="cNotes" rows="3" placeholder="${T('Ideas, producción, música, casting…')}">${esc(c.notes || '')}</textarea>
+      <label class="f">${T('Referencias visuales')}</label>
+      <div class="drop" id="cDrop" tabindex="0" data-paste="card:${esc(id)}" title="${T('Copia una imagen (en el navegador, el Explorador o una captura) y pulsa Ctrl+V con el ratón encima')}">${T('Arrastra aquí imágenes o vídeos,<br>o cópialos y pégalos con <b>Ctrl+V</b><br>')}
+        <button id="cAdd">${T('+ Imagen / vídeo')}</button><button id="cPaste">${T('📋 Pegar')}</button><button id="cLink">${T('+ Enlace (YouTube, Vimeo…)')}</button></div>
       <div class="gallery" id="cGal"></div>`;
     const card = () => (this.p.cards[id] ||= {});
     $$('.colors button', box).forEach(b => b.onclick = () => { card().color = b.dataset.col; this.touch(); this.renderCard(id); this.renderTree(); });
@@ -311,8 +320,8 @@ const A = G.app = {
       const r = this.media.get(mid); if (!r) return '';
       const bg = r.kind === 'image' ? this.url(r) : r.thumb || '';
       return `<div class="gi" draggable="true" data-mid="${mid}"><div class="th" style="background-image:url('${bg}')">${r.kind !== 'image' ? '▶' : ''}</div>
-        ${r.kind !== 'image' ? `<span class="badge">${r.kind === 'video' ? 'VÍDEO' : 'ENLACE'}</span>` : ''}
-        <input value="${esc(r.caption || '')}" placeholder="Pie de foto…"><button class="x" title="Quitar">✕</button></div>`;
+        ${r.kind !== 'image' ? `<span class="badge">${r.kind === 'video' ? T('VÍDEO') : T('ENLACE')}</span>` : ''}
+        <input value="${esc(r.caption || '')}" placeholder="${T('Pie de foto…')}"><button class="x" title="${T('Quitar')}">✕</button></div>`;
     }).join('');
     let dragM = null;
     $$('.gi', gal).forEach(gi => {
@@ -320,7 +329,7 @@ const A = G.app = {
       gi.querySelector('.th').onclick = () => this.view1(r);
       gi.querySelector('input').oninput = G.debounce(ev => { r.caption = ev.target.value; this.putMedia(r); this.dossierPreviewSoon(); }, 400);
       gi.querySelector('.x').onclick = async () => {
-        if (!confirm('¿Quitar esta referencia?')) return;
+        if (!confirm(T('¿Quitar esta referencia?'))) return;
         c.media = c.media.filter(x => x !== mid); this.touch();
         if (!this.isMediaUsed(mid)) { await G.db.del('media', mid); this.media.delete(mid); }
         this.renderGallery(gal, id); this.renderTree();
@@ -346,10 +355,10 @@ const A = G.app = {
     for (const f of files) {
       if (!/^(image|video)\//.test(f.type)) continue;
       const kind = f.type.startsWith('video') ? 'video' : 'image';
-      if (f.size > 300 * 1024 * 1024 && !confirm(`"${f.name}" ocupa ${(f.size / 1048576).toFixed(0)} MB. Los vídeos grandes hacen pesado el proyecto. ¿Añadir igualmente?`)) continue;
+      if (f.size > 300 * 1024 * 1024 && !confirm(T('"{0}" ocupa {1} MB. Los vídeos grandes hacen pesado el proyecto. ¿Añadir igualmente?', f.name, (f.size / 1048576).toFixed(0)))) continue;
       const r = { id: G.uid(), projectId: this.p.id, name: f.name, mime: f.type, kind, blob: f, caption: '', created: Date.now() };
       r.thumb = kind === 'video' ? await this.videoThumb(f) : '';
-      try { await this.putMedia(r); } catch (e) { this.toast('No se pudo guardar ' + f.name + ': ' + e.message); continue; }
+      try { await this.putMedia(r); } catch (e) { this.toast(T('No se pudo guardar {0}: {1}', f.name, e.message)); continue; }
       this.media.set(r.id, r); n++;
       if (target.card) { const c = (this.p.cards[target.card] ||= {}); (c.media ||= []).push(r.id); }
       if (target.photo) { const c = (this.p.cards[target.photo] ||= {}); c.media ||= []; c.media.unshift(r.id); }
@@ -357,12 +366,12 @@ const A = G.app = {
       if (target.photo || target.cover) break;
     }
     this.touch();
-    if (target.card) { if (target.card === this.curStruct) this.renderCard(); this.renderTree(); if (this.view === 'cards') this.renderCards(); this.toast(`${n} referencia(s) añadida(s)`); }
+    if (target.card) { if (target.card === this.curStruct) this.renderCard(); this.renderTree(); if (this.view === 'cards') this.renderCards(); this.toast(T('{0} referencia(s) añadida(s)', n)); }
     if (this.view === 'dossier') this.renderDossier();
     return n;
   },
   async addLink(cardId, url, thumb) {
-    url = url || prompt('Pega el enlace (YouTube, Vimeo, Instagram, Pinterest…):');
+    url = url || prompt(T('Pega el enlace (YouTube, Vimeo, Instagram, Pinterest…):'));
     if (!url || !/^https?:\/\//.test(url.trim())) return;
     url = url.trim();
     const yt = url.match(/(?:youtube\.com\/(?:watch\?v=|shorts\/|embed\/)|youtu\.be\/)([\w-]{11})/);
@@ -410,13 +419,13 @@ const A = G.app = {
       if (!zone) return false;
       const img = this.htmlImg(cd.getData('text/html'));
       if (url || img) { this.pasteURL(url || img, !!img && !url, target); return true; }
-      if (!inText) this.toast('No hay ninguna imagen copiada: copia una (clic derecho → «Copiar imagen») y vuelve a pulsar Ctrl+V');
+      if (!inText) this.toast(T('No hay ninguna imagen copiada: copia una (clic derecho → «Copiar imagen») y vuelve a pulsar Ctrl+V'));
       return !inText;
     }
     if (!target && this.view !== 'dossier' && this.curStruct) target = { card: this.curStruct };
     if (!target) {
-      this.toast(this.view === 'dossier' ? 'Pasa el ratón por la portada o por la foto de un personaje y pulsa Ctrl+V'
-        : 'Coloca el cursor en una escena (o selecciona su tarjeta) para pegarle la imagen');
+      this.toast(this.view === 'dossier' ? T('Pasa el ratón por la portada o por la foto de un personaje y pulsa Ctrl+V')
+        : T('Coloca el cursor en una escena (o selecciona su tarjeta) para pegarle la imagen'));
       return true;
     }
     this.pasteFiles(files, target);
@@ -426,7 +435,7 @@ const A = G.app = {
   async pasteButton(target) {
     let items;
     try { items = await navigator.clipboard.read(); }
-    catch { return this.toast('Chrome no dejó leer el portapapeles: pasa el ratón por encima del recuadro y pulsa Ctrl+V'); }
+    catch { return this.toast(T('Chrome no dejó leer el portapapeles: pasa el ratón por encima del recuadro y pulsa Ctrl+V')); }
     const files = [];
     let txt = '', html = '';
     for (const it of items) {
@@ -438,7 +447,7 @@ const A = G.app = {
     if (files.length) return this.pasteFiles(files, target);
     const url = /^https?:\/\/\S+$/.test(txt) ? txt : '', img = this.htmlImg(html);
     if (url || img) return this.pasteURL(url || img, !!img && !url, target);
-    this.toast('No hay ninguna imagen copiada. (Si copiaste un archivo en el Explorador, pasa el ratón por el recuadro y pulsa Ctrl+V)', 6000);
+    this.toast(T('No hay ninguna imagen copiada. (Si copiaste un archivo en el Explorador, pasa el ratón por el recuadro y pulsa Ctrl+V)'), 6000);
   },
   clipFiles(cd) {
     const ok = f => f && /^(image|video)\//.test(f.type);
@@ -461,9 +470,9 @@ const A = G.app = {
     if (!n) return;
     if (target.card) {
       const e = this.p.elements.find(x => x.id === target.card);
-      const what = n > 1 ? `${n} archivos pegados` : files[0].type.startsWith('video') ? 'Vídeo pegado' : 'Imagen pegada';
-      this.toast(`${what} en «${e ? G.printText(e) || 'sin título' : 'la escena'}»`);
-    } else this.toast(target.cover ? 'Imagen de portada pegada' : 'Foto del personaje pegada');
+      const what = n > 1 ? T('{0} archivos pegados', n) : files[0].type.startsWith('video') ? T('Vídeo pegado') : T('Imagen pegada');
+      this.toast(T('{0} en «{1}»', what, e ? G.printText(e) || T('sin título') : T('la escena')));
+    } else this.toast(target.cover ? T('Imagen de portada pegada') : T('Foto del personaje pegada'));
   },
   // Las imágenes copiadas del navegador o de una captura llegan como «image.png» sin comprimir:
   // se les pone nombre y, si pesan mucho, se pasan a WebP para no engordar el proyecto.
@@ -484,7 +493,7 @@ const A = G.app = {
   clipName(type) {
     const d = new Date(), z = n => String(n).padStart(2, '0');
     const ext = ((type || '').split('/')[1] || 'png').replace('jpeg', 'jpg').replace(/\W.*$/, '');
-    return `Pegada ${d.getFullYear()}-${z(d.getMonth() + 1)}-${z(d.getDate())} ${z(d.getHours())}.${z(d.getMinutes())}.${z(d.getSeconds())}.${ext}`;
+    return `${T('Pegada')} ${d.getFullYear()}-${z(d.getMonth() + 1)}-${z(d.getDate())} ${z(d.getHours())}.${z(d.getMinutes())}.${z(d.getSeconds())}.${ext}`;
   },
   // pegar una dirección: si es una imagen se intenta traer al proyecto; si no se puede, queda como enlace
   async pasteURL(src, fromImg, target) {
@@ -498,10 +507,10 @@ const A = G.app = {
         }
       } catch { }   // el servidor no deja descargarla desde aquí
     }
-    if (!target.card || !/^https?:/.test(src)) return this.toast('No se pudo traer esa imagen. Prueba con clic derecho sobre ella → «Copiar imagen»', 6000);
+    if (!target.card || !/^https?:/.test(src)) return this.toast(T('No se pudo traer esa imagen. Prueba con clic derecho sobre ella → «Copiar imagen»'), 6000);
     const looksImg = await new Promise(r => { const im = new Image(); im.onload = () => r(true); im.onerror = () => r(false); setTimeout(() => r(false), 8000); im.src = src; });
     await this.addLink(target.card, src, looksImg ? src : '');
-    this.toast(looksImg ? 'Imagen añadida como enlace (la web no deja guardar una copia)' : 'Enlace añadido');
+    this.toast(looksImg ? T('Imagen añadida como enlace (la web no deja guardar una copia)') : T('Enlace añadido'));
   },
 
   // ---------------- tarjetas ----------------
@@ -513,10 +522,10 @@ const A = G.app = {
       const words = s.body.reduce((a, e) => a + G.wordCount(G.htmlToText(e.h)), 0);
       const chars = [...new Set(s.body.filter(e => e.t === 'character').map(e => G.htmlToText(e.h).toUpperCase().replace(/\s*\(.*$/, '').trim()))].filter(Boolean);
       return `<div class="ic ${s.e.id === this.curStruct ? 'sel' : ''}" draggable="true" data-id="${s.e.id}" style="--cc:${c.color || 'var(--line)'}">
-        <div class="h"><span class="n">${s.num}</span>${esc(G.printText(s.e) || 'Escena sin encabezado')}</div>
+        <div class="h"><span class="n">${s.num}</span>${esc(G.printText(s.e) || T('Escena sin encabezado'))}</div>
         ${img ? `<div class="im" style="background-image:url('${img.kind === 'image' ? this.url(img) : img.thumb || ''}')"></div>` : ''}
         <div class="s">${esc(c.synopsis || '')}</div>
-        <div class="ft"><span>${esc(chars.slice(0, 4).join(', '))}${chars.length > 4 ? '…' : ''}</span><span>${c.media?.length ? '▣' + c.media.length + ' · ' : ''}${words} pal.</span></div></div>`;
+        <div class="ft"><span>${esc(chars.slice(0, 4).join(', '))}${chars.length > 4 ? '…' : ''}</span><span>${c.media?.length ? '▣' + c.media.length + ' · ' : ''}${T('{0} pal.', words)}</span></div></div>`;
     };
     const group = g => {
       let h = '', scenes = [];
@@ -526,13 +535,13 @@ const A = G.app = {
         else {
           flush();
           const c = this.p.cards[x.e.id] || {};
-          h += `<div class="${x.kind === 'chapter' ? 'cg-ch' : 'cg-sq'}" data-id="${x.e.id}" draggable="true">${esc(G.printText(x.e) || (x.kind === 'chapter' ? 'Capítulo' : 'Secuencia'))}${c.synopsis ? `<div style="font:italic 12px var(--font-ui);text-transform:none;color:var(--muted);font-weight:400">${esc(c.synopsis)}</div>` : ''}</div>` + group(x);
+          h += `<div class="${x.kind === 'chapter' ? 'cg-ch' : 'cg-sq'}" data-id="${x.e.id}" draggable="true">${esc(G.printText(x.e) || (x.kind === 'chapter' ? T('Capítulo') : T('Secuencia')))}${c.synopsis ? `<div style="font:italic 12px var(--font-ui);text-transform:none;color:var(--muted);font-weight:400">${esc(c.synopsis)}</div>` : ''}</div>` + group(x);
         }
       }
       flush(); return h;
     };
     const html = group(t);
-    box.innerHTML = html ? html + '<div class="tree-end" style="height:60px"></div>' : '<div class="empty">No hay escenas todavía.</div>';
+    box.innerHTML = html ? html + '<div class="tree-end" style="height:60px"></div>' : `<div class="empty">${T('No hay escenas todavía.')}</div>`;
     if (!box._wired) {
       box._wired = true;
       box.onclick = e => {
@@ -547,29 +556,29 @@ const A = G.app = {
   // ---------------- dossier ----------------
   renderDossier() {
     const o = this.dOpts, p = this.p;
-    const ck = (k, label) => `<label class="ck"><input type="checkbox" data-o="${k}" ${o[k] ? 'checked' : ''}> ${label}</label>`;
+    const ck = (k, label) => `<label class="ck"><input type="checkbox" data-o="${k}" ${o[k] ? 'checked' : ''}> ${T(label)}</label>`;
     const cover = p.meta.cover && this.media.get(p.meta.cover);
     const chars = G.dossier.characters(p);
     $('#dossierCfg').innerHTML = `
-      <h3>Contenido</h3>
+      <h3>${T('Contenido')}</h3>
       ${ck('cover', 'Portada')}${ck('logline', 'Logline')}${ck('synopsis', 'Sinopsis general')}${ck('characters', 'Personajes')}${ck('structure', 'Capítulos, secuencias y escenas')}
-      <h3>En cada escena</h3>
+      <h3>${T('En cada escena')}</h3>
       ${ck('sceneSynopsis', 'Sinopsis')}${ck('sceneNotes', 'Notas')}${ck('refs', 'Imágenes y vídeos de referencia')}${ck('sceneText', 'Texto del guion')}${ck('onlyWithContent', 'Solo elementos con sinopsis o referencias')}
-      <h3>Diseño</h3>
-      <div class="fld"><span>Tamaño de imágenes</span><select data-o="imgSize"><option value="s">Pequeñas (4 por fila)</option><option value="m">Medianas (3 por fila)</option><option value="l">Grandes (2 por fila)</option><option value="xl">Página completa</option></select></div>
+      <h3>${T('Diseño')}</h3>
+      <div class="fld"><span>${T('Tamaño de imágenes')}</span><select data-o="imgSize"><option value="s">${T('Pequeñas (4 por fila)')}</option><option value="m">${T('Medianas (3 por fila)')}</option><option value="l">${T('Grandes (2 por fila)')}</option><option value="xl">${T('Página completa')}</option></select></div>
       <div class="row2"><div class="fld"><span>Color</span><input type="color" data-o="accent" value="${o.accent}"></div>
-      <div class="fld"><span>Papel</span><select data-o="paper"><option>A4</option><option>Letter</option></select></div></div>
+      <div class="fld"><span>${T('Papel')}</span><select data-o="paper"><option>A4</option><option>Letter</option></select></div></div>
       ${ck('embedVideos', 'Incrustar vídeos en el HTML (archivo más pesado)')}
-      <h3>Portada</h3>
-      <div class="drop" id="dCover" tabindex="0" data-paste="cover" title="Copia una imagen y pulsa Ctrl+V con el ratón encima" style="${cover ? `background:url('${this.url(cover)}') center/cover;color:#fff;text-shadow:0 1px 3px #000` : ''}">${cover ? 'Imagen de portada' : 'Sin imagen de portada'}<br><small>(o pégala con Ctrl+V)</small><br><button id="dCoverBtn">Elegir imagen…</button><button id="dCoverPaste">📋 Pegar</button>${cover ? '<button id="dCoverDel">Quitar</button>' : ''}</div>
-      <p style="color:var(--muted);font-size:12px">Título, logline y sinopsis se editan en <a href="#" data-cmd="titlePage">Página de título y datos</a>.</p>
-      <h3>Personajes (${chars.length})</h3>
+      <h3>${T('Portada')}</h3>
+      <div class="drop" id="dCover" tabindex="0" data-paste="cover" title="${T('Copia una imagen y pulsa Ctrl+V con el ratón encima')}" style="${cover ? `background:url('${this.url(cover)}') center/cover;color:#fff;text-shadow:0 1px 3px #000` : ''}">${cover ? T('Imagen de portada') : T('Sin imagen de portada')}<br><small>${T('(o pégala con Ctrl+V)')}</small><br><button id="dCoverBtn">${T('Elegir imagen…')}</button><button id="dCoverPaste">${T('📋 Pegar')}</button>${cover ? `<button id="dCoverDel">${T('Quitar')}</button>` : ''}</div>
+      <p style="color:var(--muted);font-size:12px">${T('Título, logline y sinopsis se editan en')} <a href="#" data-cmd="titlePage">${T('Página de título y datos')}</a>.</p>
+      <h3>${T('Personajes')} (${chars.length})</h3>
       <div id="dChars">${chars.map(c => {
         const cc = p.cards['char:' + c.name] || {}, ph = cc.media?.[0] && this.media.get(cc.media[0]);
-        return `<div class="chr" data-n="${esc(c.name)}"><div class="top"><div class="ph2" tabindex="0" data-paste="photo:char:${esc(c.name)}" title="Foto del personaje: clic para elegir un archivo, o copia una imagen y pulsa Ctrl+V con el ratón encima" style="${ph ? `background-image:url('${this.url(ph)}')` : ''}">${ph ? '' : '+'}</div><div>${esc(c.name)}<div class="meta">${c.lines} intervenciones · ${c.scenes.size} escenas</div></div></div>
-          <textarea rows="2" placeholder="Descripción, edad, arco…">${esc(cc.notes || '')}</textarea></div>`;
-      }).join('') || '<div class="empty">Los personajes aparecen aquí automáticamente al escribir diálogos.</div>'}</div>
-      <div class="btns"><button class="btn pri" id="dPDF">Exportar PDF</button><button class="btn" id="dHTML">Exportar HTML</button></div>`;
+        return `<div class="chr" data-n="${esc(c.name)}"><div class="top"><div class="ph2" tabindex="0" data-paste="photo:char:${esc(c.name)}" title="${T('Foto del personaje: clic para elegir un archivo, o copia una imagen y pulsa Ctrl+V con el ratón encima')}" style="${ph ? `background-image:url('${this.url(ph)}')` : ''}">${ph ? '' : '+'}</div><div>${esc(c.name)}<div class="meta">${T('{0} intervenciones · {1} escenas', c.lines, c.scenes.size)}</div></div></div>
+          <textarea rows="2" placeholder="${T('Descripción, edad, arco…')}">${esc(cc.notes || '')}</textarea></div>`;
+      }).join('') || `<div class="empty">${T('Los personajes aparecen aquí automáticamente al escribir diálogos.')}</div>`}</div>
+      <div class="btns"><button class="btn pri" id="dPDF">${T('Exportar PDF')}</button><button class="btn" id="dHTML">${T('Exportar HTML')}</button></div>`;
     $$('[data-o]', $('#dossierCfg')).forEach(inp => {
       if (inp.tagName === 'SELECT') inp.value = o[inp.dataset.o];
       inp.onchange = inp.oninput = () => { o[inp.dataset.o] = inp.type === 'checkbox' ? inp.checked : inp.value; localStorage.setItem('guionista.dossier', JSON.stringify(o)); this.dossierPreviewSoon(); };
@@ -582,8 +591,8 @@ const A = G.app = {
       d.querySelector('textarea').oninput = ev => { (p.cards[key] ||= {}).notes = ev.target.value; this.touch(); this.dossierPreviewSoon(); };
       d.querySelector('.ph2').onclick = () => { this.mediaTarget = { photo: key }; $('#fileMedia').click(); };
     });
-    $('#dPDF').onclick = async () => { this.toast('Preparando el dossier…'); this.printHTML(await G.dossier.build(p, this.media, o, 'print'), (p.meta.title || 'Dossier') + ' - Dossier'); };
-    $('#dHTML').onclick = async () => { this.toast('Generando HTML…'); G.download(G.safeName(p.meta.title) + ' - Dossier.html', await G.dossier.build(p, this.media, o, 'file'), 'text/html'); };
+    $('#dPDF').onclick = async () => { this.toast(T('Preparando el dossier…')); this.printHTML(await G.dossier.build(p, this.media, o, 'print'), (p.meta.title || 'Dossier') + ' - Dossier'); };
+    $('#dHTML').onclick = async () => { this.toast(T('Generando HTML…')); G.download(G.safeName(p.meta.title) + ' - Dossier.html', await G.dossier.build(p, this.media, o, 'file'), 'text/html'); };
     this.dossierPreview();
   },
   dossierPreviewSoon: G.debounce(() => A.dossierPreview(), 500),
@@ -619,15 +628,15 @@ const A = G.app = {
   },
   exportScriptPDF() {
     this.p.elements = E.serialize();
-    this.toast('En el diálogo elige «Guardar como PDF» y desactiva «Encabezados y pies de página».', 6000);
-    this.printHTML(F2.scriptHTML(this.p), this.p.meta.title || 'Guion');
+    this.toast(T('En el diálogo elige «Guardar como PDF» y desactiva «Encabezados y pies de página».'), 6000);
+    this.printHTML(F2.scriptHTML(this.p), this.p.meta.title || T('Guion'));
   },
 
   // ---------------- archivos ----------------
   async pickOpen() {
     if (window.showOpenFilePicker) {
       try {
-        const [h] = await showOpenFilePicker({ types: [{ description: 'Guiones', accept: { 'application/octet-stream': ['.guion', '.fdx', '.trelby', '.fountain', '.spmd', '.txt', '.celtx', '.fadein', '.highland', '.docx', '.xml', '.html', '.htm', '.doc', '.json'] } }], excludeAcceptAllOption: false });
+        const [h] = await showOpenFilePicker({ types: [{ description: T('Guiones'), accept: { 'application/octet-stream': ['.guion', '.fdx', '.trelby', '.fountain', '.spmd', '.txt', '.celtx', '.fadein', '.highland', '.docx', '.xml', '.html', '.htm', '.doc', '.json'] } }], excludeAcceptAllOption: false });
         const f = await h.getFile();
         await this.openFile(f, /\.guion$/i.test(f.name) ? h : null);
       } catch (e) { if (e.name !== 'AbortError') $('#fileOpen').click(); }
@@ -637,10 +646,10 @@ const A = G.app = {
     try {
       if (/\.(guion|json)$/i.test(file.name)) {
         const data = JSON.parse(await file.text());
-        if (data.format !== 'guionista') throw new Error('No es un proyecto de Guionista');
+        if (data.format !== 'guionista') throw new Error(T('No es un proyecto de Guionista'));
         await this.loadGuion(data);
         this.fileHandle = handle || null; this.fileDirty = false; this.status();
-        this.toast('Proyecto abierto: ' + (this.p.meta.title || file.name));
+        this.toast(T('Proyecto abierto: {0}', this.p.meta.title || file.name));
         return;
       }
       const r = await F2.importFile(file);
@@ -651,8 +660,8 @@ const A = G.app = {
       await this.load(p);
       this.fileDirty = true; this.status();
       const sc = p.elements.filter(e => e.t === 'scene').length;
-      this.toast(`Importado «${file.name}»: ${sc} escenas, ${p.elements.length} elementos.`);
-    } catch (e) { console.error(e); alert('No se pudo abrir «' + file.name + '».\n\n' + e.message); }
+      this.toast(T('Importado «{0}»: {1} escenas, {2} elementos.', file.name, sc, p.elements.length));
+    } catch (e) { console.error(e); alert(T('No se pudo abrir «{0}».', file.name) + '\n\n' + e.message); }
   },
   async loadGuion(data) {
     const p = data.project;
@@ -682,13 +691,13 @@ const A = G.app = {
   },
   async saveFile(as) {
     try {
-      this.toast('Guardando…', 1500);
+      this.toast(T('Guardando…'), 1500);
       const data = await this.buildGuion();
       if (window.showSaveFilePicker) {
-        if (!this.fileHandle || as) this.fileHandle = await showSaveFilePicker({ suggestedName: this.fname('guion'), types: [{ description: 'Proyecto de Guionista', accept: { 'application/json': ['.guion'] } }] });
+        if (!this.fileHandle || as) this.fileHandle = await showSaveFilePicker({ suggestedName: this.fname('guion'), types: [{ description: T('Proyecto de Guionista'), accept: { 'application/json': ['.guion'] } }] });
         const w = await this.fileHandle.createWritable(); await w.write(data); await w.close();
-        this.toast('Guardado en ' + this.fileHandle.name);
-      } else { G.download(this.fname('guion'), data, 'application/json'); this.toast('Descargado ' + this.fname('guion')); }
+        this.toast(T('Guardado en {0}', this.fileHandle.name));
+      } else { G.download(this.fname('guion'), data, 'application/json'); this.toast(T('Descargado {0}', this.fname('guion'))); }
       this.fileDirty = false; await this.saveDB();
     } catch (e) {
       if (e.name === 'AbortError') return;
@@ -697,8 +706,8 @@ const A = G.app = {
     this.status();
   },
   async newProject() {
-    const t = prompt('Título del nuevo proyecto:', 'Sin título'); if (t === null) return;
-    const p = G.newProject(t || 'Sin título');
+    const t = prompt(T('Título del nuevo proyecto:'), T('Sin título')); if (t === null) return;
+    const p = G.newProject(t || T('Sin título'));
     await this.saveDB(p); await this.load(p);
   },
 
@@ -713,12 +722,12 @@ const A = G.app = {
 
   async projectsModal() {
     const all = (await G.db.all('projects')).sort((a, b) => b.updated - a.updated);
-    const b = this.modal('Mis proyectos', `
-      <div style="display:flex;gap:8px;margin-bottom:12px"><button class="btn pri" id="pNew">+ Nuevo proyecto</button><button class="btn" id="pImp">Abrir / importar archivo…</button></div>
-      <div class="plist">${all.map(p => `<div class="pr ${p.id === this.p.id ? 'cur' : ''}" data-id="${p.id}"><span class="t">${esc(p.meta?.title || 'Sin título')}</span>
-        <span class="d">${(p.elements || []).filter(e => e.t === 'scene').length} escenas · ${new Date(p.updated).toLocaleString('es')}</span>
-        <button class="btn" data-a="open">Abrir</button><button class="btn" data-a="dup">Duplicar</button><button class="btn" data-a="del">Borrar</button></div>`).join('')}</div>
-      <p style="color:var(--muted);font-size:12px;margin-top:14px">Los proyectos se guardan automáticamente en este navegador. Para tener copia de seguridad o pasarlos a otro ordenador usa <b>Archivo › Guardar proyecto (.guion)</b>: incluye texto, fichas, imágenes y vídeos.</p>`);
+    const b = this.modal(T('Mis proyectos'), `
+      <div style="display:flex;gap:8px;margin-bottom:12px"><button class="btn pri" id="pNew">${T('+ Nuevo proyecto')}</button><button class="btn" id="pImp">${T('Abrir / importar archivo…')}</button></div>
+      <div class="plist">${all.map(p => `<div class="pr ${p.id === this.p.id ? 'cur' : ''}" data-id="${p.id}"><span class="t">${esc(p.meta?.title || T('Sin título'))}</span>
+        <span class="d">${T('{0} escenas', (p.elements || []).filter(e => e.t === 'scene').length)} · ${new Date(p.updated).toLocaleString(LANG)}</span>
+        <button class="btn" data-a="open">${T('Abrir')}</button><button class="btn" data-a="dup">${T('Duplicar')}</button><button class="btn" data-a="del">${T('Borrar')}</button></div>`).join('')}</div>
+      <p style="color:var(--muted);font-size:12px;margin-top:14px">${T('Los proyectos se guardan automáticamente en este navegador. Para tener copia de seguridad o pasarlos a otro ordenador usa <b>Archivo › Guardar proyecto (.guion)</b>: incluye texto, fichas, imágenes y vídeos.')}</p>`);
     $('#pNew').onclick = () => { this.closeModal(); this.newProject(); };
     $('#pImp').onclick = () => { this.closeModal(); this.pickOpen(); };
     b.querySelectorAll('.pr').forEach(row => {
@@ -726,7 +735,7 @@ const A = G.app = {
       row.querySelector('.t').onclick = row.querySelector('[data-a=open]').onclick = async () => { this.closeModal(); await this.load(await G.db.get('projects', id)); };
       row.querySelector('[data-a=dup]').onclick = async () => {
         const src = await G.db.get('projects', id), media = await G.db.mediaOf(id);
-        const p = JSON.parse(JSON.stringify(src)); p.id = G.uid(); p.meta.title += ' (copia)';
+        const p = JSON.parse(JSON.stringify(src)); p.id = G.uid(); p.meta.title += T(' (copia)');
         const map = {};
         for (const r of media) { const n = { ...r, id: G.uid(), projectId: p.id }; map[r.id] = n.id; await this.putMedia(n); }
         for (const c of Object.values(p.cards)) if (c.media) c.media = c.media.map(m => map[m] || m);
@@ -734,7 +743,7 @@ const A = G.app = {
         await this.saveDB(p); this.projectsModal();
       };
       row.querySelector('[data-a=del]').onclick = async () => {
-        if (!confirm('¿Borrar definitivamente este proyecto y todas sus referencias?')) return;
+        if (!confirm(T('¿Borrar definitivamente este proyecto y todas sus referencias?'))) return;
         for (const r of await G.db.mediaOf(id)) await G.db.del('media', r.id);
         await G.db.del('projects', id);
         if (id === this.p.id) { const rest = (await G.db.all('projects')).sort((a, b) => b.updated - a.updated); const p = rest[0] || G.newProject(); await this.saveDB(p); await this.load(p); }
@@ -745,9 +754,9 @@ const A = G.app = {
 
   titleModal() {
     const m = this.p.meta;
-    const f = (k, label, ph = '') => `<label class="fld"><span>${label}</span><input data-k="${k}" value="${esc(m[k] || '')}" placeholder="${ph}"></label>`;
-    const t = (k, label, rows, ph = '') => `<label class="fld"><span>${label}</span><textarea data-k="${k}" rows="${rows}" placeholder="${ph}">${esc(m[k] || '')}</textarea></label>`;
-    const b = this.modal('Página de título y datos del proyecto', `
+    const f = (k, label, ph = '') => `<label class="fld"><span>${T(label)}</span><input data-k="${k}" value="${esc(m[k] || '')}" placeholder="${ph && T(ph)}"></label>`;
+    const t = (k, label, rows, ph = '') => `<label class="fld"><span>${T(label)}</span><textarea data-k="${k}" rows="${rows}" placeholder="${ph && T(ph)}">${esc(m[k] || '')}</textarea></label>`;
+    const b = this.modal(T('Página de título y datos del proyecto'), `
       ${f('title', 'Título')}
       <div class="row2">${f('episode', 'Episodio / subtítulo', 'Capítulo 1 — «Piloto»')}${f('author', 'Escrito por')}</div>
       <div class="row2">${f('basedOn', 'Basado en', 'Basado en la novela de…')}${f('draft', 'Versión', 'Primer borrador')}</div>
@@ -755,22 +764,22 @@ const A = G.app = {
       ${t('contact', 'Contacto (esquina inferior)', 3, 'Nombre\nTeléfono\nemail')}
       ${t('logline', 'Logline (para el dossier)', 2)}
       ${t('synopsis', 'Sinopsis general (para el dossier)', 7)}
-      <div style="text-align:right"><button class="btn pri" id="tOk">Hecho</button></div>`);
+      <div style="text-align:right"><button class="btn pri" id="tOk">${T('Hecho')}</button></div>`);
     b.querySelectorAll('[data-k]').forEach(i => i.oninput = () => { m[i.dataset.k] = i.value; this.touch(); if (i.dataset.k === 'title') document.title = i.value + ' — Guionista'; });
     $('#tOk').onclick = () => { this.closeModal(); if (this.view === 'dossier') this.renderDossier(); };
   },
 
   settingsModal() {
     const s = this.p.settings;
-    const b = this.modal('Ajustes del documento', `
-      <label class="fld"><span>Tamaño de papel</span><select data-s="paper"><option value="A4">A4 (Europa)</option><option value="Letter">Carta / Letter (EE. UU.)</option></select></label>
-      <label class="ck" style="display:flex;gap:8px;margin:8px 0"><input type="checkbox" data-s="sceneNumbers"> Numerar escenas al imprimir / exportar</label>
-      <label class="ck" style="display:flex;gap:8px;margin:8px 0"><input type="checkbox" data-s="contd"> Añadir automáticamente (CONT.) cuando un personaje sigue hablando tras una acción</label>
-      <label class="fld"><span>Texto de continuación</span><input data-s="contdText"></label>
-      <label class="ck" style="display:flex;gap:8px;margin:8px 0"><input type="checkbox" data-s="printChapters"> Imprimir los títulos de capítulo (cada capítulo empieza en página nueva)</label>
-      <label class="ck" style="display:flex;gap:8px;margin:8px 0"><input type="checkbox" data-s="printSequences"> Imprimir los títulos de secuencia</label>
-      <p style="color:var(--muted);font-size:12px">Las notas nunca se imprimen. Los capítulos y secuencias siempre aparecen en el panel de estructura, las tarjetas y el dossier.</p>
-      <div style="text-align:right"><button class="btn pri" id="sOk">Hecho</button></div>`);
+    const b = this.modal(T('Ajustes del documento'), `
+      <label class="fld"><span>${T('Tamaño de papel')}</span><select data-s="paper"><option value="A4">${T('A4 (Europa)')}</option><option value="Letter">${T('Carta / Letter (EE. UU.)')}</option></select></label>
+      <label class="ck" style="display:flex;gap:8px;margin:8px 0"><input type="checkbox" data-s="sceneNumbers"> ${T('Numerar escenas al imprimir / exportar')}</label>
+      <label class="ck" style="display:flex;gap:8px;margin:8px 0"><input type="checkbox" data-s="contd"> ${T('Añadir automáticamente (CONT.) cuando un personaje sigue hablando tras una acción')}</label>
+      <label class="fld"><span>${T('Texto de continuación')}</span><input data-s="contdText"></label>
+      <label class="ck" style="display:flex;gap:8px;margin:8px 0"><input type="checkbox" data-s="printChapters"> ${T('Imprimir los títulos de capítulo (cada capítulo empieza en página nueva)')}</label>
+      <label class="ck" style="display:flex;gap:8px;margin:8px 0"><input type="checkbox" data-s="printSequences"> ${T('Imprimir los títulos de secuencia')}</label>
+      <p style="color:var(--muted);font-size:12px">${T('Las notas nunca se imprimen. Los capítulos y secuencias siempre aparecen en el panel de estructura, las tarjetas y el dossier.')}</p>
+      <div style="text-align:right"><button class="btn pri" id="sOk">${T('Hecho')}</button></div>`);
     b.querySelectorAll('[data-s]').forEach(i => {
       const k = i.dataset.s;
       if (i.type === 'checkbox') i.checked = !!s[k]; else i.value = s[k] ?? '';
@@ -784,7 +793,7 @@ const A = G.app = {
     const els = this.p.elements; const pages = F2.paginate(els, this.p.settings.paper).pages;
     let rows = [], cols = [];
     if (kind === 'chars') {
-      cols = ['Personaje', 'Intervenciones', 'Palabras', 'Escenas', 'Primera escena'];
+      cols = ['Personaje', 'Intervenciones', 'Palabras', 'Escenas', 'Primera escena'].map(x => T(x));
       const m = new Map(); let sc = 0, cur = null;
       els.forEach(e => {
         if (e.t === 'scene') sc++;
@@ -794,7 +803,7 @@ const A = G.app = {
       });
       rows = [...m.values()].sort((a, b) => b.l - a.l).map(c => [c.n, c.l, c.w, c.s.size, c.f]);
     } else if (kind === 'scenes') {
-      cols = ['Nº', 'Encabezado', 'Pág.', 'Personajes', 'Sinopsis'];
+      cols = ['Nº', 'Encabezado', 'Pág.', 'Personajes', 'Sinopsis'].map(x => T(x));
       let n = 0, cur = null;
       els.forEach((e, i) => {
         if (e.t === 'scene') { cur = [++n, G.printText(e), pages[i], new Set(), this.p.cards[e.id]?.synopsis || '']; rows.push(cur); }
@@ -802,7 +811,7 @@ const A = G.app = {
       });
       rows.forEach(r => r[3] = [...r[3]].join(', '));
     } else {
-      cols = ['Localización', 'Escenas', 'INT/EXT', 'Momentos'];
+      cols = ['Localización', 'Escenas', 'INT/EXT', 'Momentos'].map(x => T(x));
       const m = new Map();
       els.filter(e => e.t === 'scene').forEach(e => {
         const t = G.printText(e), mm = t.match(/^((?:INT|EXT|I\/E|E\/I|EST)[^\s]*)\s+(.*)$/);
@@ -812,15 +821,15 @@ const A = G.app = {
       });
       rows = [...m.values()].sort((a, b) => b.n - a.n).map(c => [c.loc, c.n, [...c.ie].join(', '), [...c.tm].join(', ')]);
     }
-    const titles = { chars: 'Informe de personajes', scenes: 'Informe de escenas', locs: 'Informe de localizaciones' };
+    const titles = { chars: T('Informe de personajes'), scenes: T('Informe de escenas'), locs: T('Informe de localizaciones') };
     const draw = () => `<table class="rep"><thead><tr>${cols.map((c, i) => `<th data-i="${i}">${c}</th>`).join('')}</tr></thead><tbody>${rows.map(r => `<tr>${r.map(v => `<td class="${typeof v === 'number' ? 'num' : ''}">${esc(v)}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
     const b = this.modal(titles[kind], `<div style="display:flex;gap:6px;margin-bottom:10px">
-      <button class="btn" data-r="chars">Personajes</button><button class="btn" data-r="scenes">Escenas</button><button class="btn" data-r="locs">Localizaciones</button>
-      <span style="flex:1"></span><button class="btn" id="rCopy">Copiar tabla</button></div><div id="rT">${draw()}</div>`, true);
+      <button class="btn" data-r="chars">${T('Personajes')}</button><button class="btn" data-r="scenes">${T('Escenas')}</button><button class="btn" data-r="locs">${T('Localizaciones')}</button>
+      <span style="flex:1"></span><button class="btn" id="rCopy">${T('Copiar tabla')}</button></div><div id="rT">${draw()}</div>`, true);
     b.querySelectorAll('[data-r]').forEach(x => x.onclick = () => this.reportModal(x.dataset.r));
     let dir = 1;
-    b.onclick = e => { const th = e.target.closest('th'); if (!th) return; const i = +th.dataset.i; dir = -dir; rows.sort((a, c) => (typeof a[i] === 'number' ? a[i] - c[i] : String(a[i]).localeCompare(String(c[i]), 'es')) * dir); $('#rT').innerHTML = draw(); };
-    $('#rCopy').onclick = () => { navigator.clipboard.writeText([cols, ...rows].map(r => r.join('\t')).join('\n')); this.toast('Tabla copiada: pégala en Excel o Google Sheets'); };
+    b.onclick = e => { const th = e.target.closest('th'); if (!th) return; const i = +th.dataset.i; dir = -dir; rows.sort((a, c) => (typeof a[i] === 'number' ? a[i] - c[i] : String(a[i]).localeCompare(String(c[i]), LANG)) * dir); $('#rT').innerHTML = draw(); };
+    $('#rCopy').onclick = () => { navigator.clipboard.writeText([cols, ...rows].map(r => r.join('\t')).join('\n')); this.toast(T('Tabla copiada: pégala en Excel o Google Sheets')); };
   },
 
   helpModal() {
@@ -844,7 +853,7 @@ const A = G.app = {
       ['Ctrl+V (imagen)', 'Copia una imagen en el navegador (clic derecho → «Copiar imagen»), un archivo en el Explorador o una captura (Win+Mayús+S) y pégala: va a las referencias de la escena donde está el cursor, o al recuadro que tengas bajo el ratón (referencias, portada, foto de personaje).'],
       ['Arrastrar', 'En el panel de estructura o en las tarjetas, arrastra escenas, secuencias o capítulos para reordenarlos.'],
     ];
-    this.modal('Atajos de teclado', `<table class="keys">${k.map(r => `<tr><td>${r[0]}</td><td>${r[1]}</td></tr>`).join('')}</table>`);
+    this.modal(T('Atajos de teclado'), `<table class="keys">${k.map(r => `<tr><td>${T(r[0])}</td><td>${T(r[1])}</td></tr>`).join('')}</table>`);
   },
 
   // ---------------- buscar / reemplazar ----------------
@@ -863,7 +872,7 @@ const A = G.app = {
   findCount() {
     const q = this.norm($('#findIn').value); if (!q) { $('#findInfo').textContent = ''; return 0; }
     let n = 0; for (const el of E.els()) { const t = this.norm(E.text(el)); let i = -1; while ((i = t.indexOf(q, i + 1)) >= 0) n++; }
-    $('#findInfo').textContent = n ? `${n} coincidencia${n > 1 ? 's' : ''}` : 'Sin resultados';
+    $('#findInfo').textContent = n ? T(n > 1 ? '{0} coincidencias' : '{0} coincidencia', n) : T('Sin resultados');
     return n;
   },
   find(dir) {
@@ -918,11 +927,12 @@ const A = G.app = {
       E.fixEmpty(el);
     }
     E.changed(true);
-    $('#findInfo').textContent = `${n} reemplazo${n !== 1 ? 's' : ''}`;
+    $('#findInfo').textContent = T(n !== 1 ? '{0} reemplazos' : '{0} reemplazo', n);
   },
 
   // ---------------- proyecto de ejemplo ----------------
   sample() {
+    if (LANG === 'en') return this.sampleEN();
     const p = G.newProject('El regreso (ejemplo)');
     Object.assign(p.meta, { author: 'Tu nombre', episode: 'Capítulo 1 — «La estación»', draft: 'Primer borrador', logline: 'Diez años después de desaparecer, Lucía vuelve a su pueblo para encontrar a un hermano que no quiere ser encontrado.', synopsis: 'Escribe aquí la sinopsis general. Aparecerá en el dossier junto con la logline, los personajes y las escenas con sus referencias visuales.' });
     const L = [
@@ -944,6 +954,36 @@ const A = G.app = {
       ['action', 'Marcos se queda quieto. El vaso se le resbala y se rompe contra el suelo.'],
       ['character', 'MARCOS'], ['dialogue', 'Te dimos por muerta.'],
       ['note', 'Revisar: ¿Marcos la reconoce enseguida o tarda un momento?'],
+    ];
+    p.elements = L.map(([t, h, syn, col]) => {
+      const e = { id: G.uid(), t, h: t === 'action' && h.includes('<i>') ? h : G.esc(h) };
+      if (syn) p.cards[e.id] = { synopsis: syn, color: col };
+      return e;
+    });
+    return p;
+  },
+  sampleEN() {
+    const p = G.newProject('The Return (example)');
+    Object.assign(p.meta, { author: 'Your name', episode: 'Episode 1 — “The Station”', draft: 'First draft', logline: 'Ten years after disappearing, Lucía returns to her hometown to find a brother who does not want to be found.', synopsis: 'Write the overall synopsis here. It will appear in the dossier along with the logline, the characters and the scenes with their visual references.' });
+    const L = [
+      ['chapter', 'Chapter 1 - The Station'],
+      ['sequence', 'Sequence 1 - The Arrival'],
+      ['scene', 'INT. TRAIN STATION - NIGHT', 'Lucía arrives on the last train. The stationmaster tells her that her brother no longer lives here.', '#3498db'],
+      ['action', 'The platform is empty. A clock reads 3:12. LUCÍA (30), soaked coat, steps off the last carriage with a small suitcase.'],
+      ['character', 'LUCÍA'], ['paren', 'to herself'], ['dialogue', 'Ten years and it still smells the same.'],
+      ['action', 'A STATIONMASTER (60) shuffles over.'],
+      ['character', 'STATIONMASTER'], ['dialogue', 'Looking for someone, miss?'],
+      ['character', 'LUCÍA'], ['dialogue', 'My brother. But I don’t think he lives here anymore.'],
+      ['transition', 'CUT TO:'],
+      ['scene', 'EXT. MAIN STREET - NIGHT', 'Lucía crosses the sleeping town in the rain.', '#3498db'],
+      ['action', 'Lucía walks in the rain. Every shop has its shutters down, except one: the <i>El Faro</i> bar.'],
+      ['sequence', 'Sequence 2 - The Bar'],
+      ['scene', 'INT. EL FARO BAR - NIGHT', 'The reunion with Marcos, her childhood friend.', '#e67e22'],
+      ['action', 'Smoke, a blinking slot machine. Behind the bar, MARCOS (35) dries glasses without looking up.'],
+      ['character', 'LUCÍA'], ['dialogue', 'Hi, Marcos.'],
+      ['action', 'Marcos freezes. The glass slips from his hand and shatters on the floor.'],
+      ['character', 'MARCOS'], ['dialogue', 'We thought you were dead.'],
+      ['note', 'Check: does Marcos recognize her right away, or does it take him a moment?'],
     ];
     p.elements = L.map(([t, h, syn, col]) => {
       const e = { id: G.uid(), t, h: t === 'action' && h.includes('<i>') ? h : G.esc(h) };

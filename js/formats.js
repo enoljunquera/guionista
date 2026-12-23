@@ -134,7 +134,7 @@ const FDX_OUT = { scene: 'Scene Heading', action: 'Action', character: 'Characte
 
 F.importFDX = function (xmlText) {
   const doc = new DOMParser().parseFromString(xmlText, 'application/xml');
-  if (doc.querySelector('parsererror')) throw new Error('El archivo FDX está dañado');
+  if (doc.querySelector('parsererror')) throw new Error(T('El archivo FDX está dañado'));
   const content = doc.querySelector('FinalDraft > Content') || doc.querySelector('Content');
   const elements = [], cards = {}, meta = {};
   const textOf = p => {
@@ -196,7 +196,7 @@ F.exportFDX = function (p) {
     for (let i = 0; i < 16; i++) tp.push(tpP(''));
     tp.push(tpP(m.title.toUpperCase()));
     if (m.episode) tp.push(tpP(m.episode));
-    tp.push(tpP(''), tpP('Escrito por'), tpP(''), tpP(m.author || ''));
+    tp.push(tpP(''), tpP(T('Escrito por')), tpP(''), tpP(m.author || ''));
     if (m.basedOn) tp.push(tpP(''), tpP(m.basedOn));
     for (let i = 0; i < 12; i++) tp.push(tpP(''));
     for (const l of (m.contact || '').split('\n')) tp.push(tpP(l, 'Left'));
@@ -228,7 +228,7 @@ F.importTrelby = function (text) {
   const lines = text.replace(/\r\n?/g, '\n').split('\n');
   let i = lines.findIndex(l => l.startsWith('#Start-Script'));
   if (i < 0) i = lines.findIndex((l, k) => k > 0 && /^[>&|.][\\._:(\/=%@]/.test(l)) - 1;
-  if (i < -1 || !/^#Version/.test(lines[0] || '')) throw new Error('No parece un archivo de Trelby');
+  if (i < -1 || !/^#Version/.test(lines[0] || '')) throw new Error(T('No parece un archivo de Trelby'));
   const meta = {};
   // Página de título: xpos,ypos,size,flags,font,reserved,texto
   const ts = lines.slice(0, Math.max(0, i)).filter(l => l.startsWith('#Title-String ')).map(l => {
@@ -271,7 +271,7 @@ F.exportTrelby = function (p) {
     out += `#Title-String 0.000000,105.000000,24,cb,Courier,,${tesc(m.title.toUpperCase())}\n`;
     let y = 125;
     if (m.episode) { out += `#Title-String 0.000000,${y.toFixed(6)},12,c,Courier,,${tesc(m.episode)}\n`; y += 10; }
-    out += `#Title-String 0.000000,${y.toFixed(6)},12,c,Courier,,${tesc('Escrito por\n\n' + (m.author || ''))}\n`;
+    out += `#Title-String 0.000000,${y.toFixed(6)},12,c,Courier,,${tesc(T('Escrito por') + '\n\n' + (m.author || ''))}\n`;
     if (m.basedOn) out += `#Title-String 0.000000,${(y + 25).toFixed(6)},12,c,Courier,,${tesc(m.basedOn)}\n`;
     const foot = [m.contact, [m.draft, m.date].filter(Boolean).join(' - ')].filter(Boolean).join('\n');
     if (foot) out += `#Title-String 15.000000,248.460000,12,,Courier,,${tesc(foot)}\n`;
@@ -303,7 +303,7 @@ F.exportFountain = function (p, elements = p.elements, withTitle = true) {
   if (withTitle && m.title) {
     out.push('Title: ' + m.title);
     if (m.episode) out.push('Episode: ' + m.episode);
-    if (m.author) out.push('Credit: Escrito por', 'Author: ' + m.author);
+    if (m.author) out.push('Credit: ' + T('Escrito por'), 'Author: ' + m.author);
     if (m.basedOn) out.push('Source: ' + m.basedOn);
     if (m.draft) out.push('Draft: ' + m.draft);
     if (m.date) out.push('Draft date: ' + m.date);
@@ -352,7 +352,7 @@ F.importCeltx = async function (zip) {
     }
     return { meta: { title: doc.title || '' }, elements };
   }
-  throw new Error('No se encontró el guion dentro del archivo Celtx');
+  throw new Error(T('No se encontró el guion dentro del archivo Celtx'));
 };
 
 F.importOSF = function (xml) {
@@ -432,7 +432,7 @@ F.importFile = async function (file) {
     if (typed.length) r = { meta: {}, elements: [...typed].map(x => el(x.dataset.t, G.cleanInline(x).replace(/^\(|\)$/g, ''))) };
     else r = F.parsePlain(F.htmlToPlain(d.body));
   }
-  else if (ext === 'pdf') throw new Error('Para PDF: ábrelo, selecciona todo el texto (Ctrl+A), cópialo y pégalo en Guionista. Se convertirá a formato guion automáticamente.');
+  else if (ext === 'pdf') throw new Error(T('Para PDF: ábrelo, selecciona todo el texto (Ctrl+A), cópialo y pégalo en Guionista. Se convertirá a formato guion automáticamente.'));
   else r = F.parsePlain(G.decodeText(buf));
   r.cards ||= {};
   r.meta ||= {};
@@ -545,7 +545,7 @@ F.titlePageHTML = function (p) {
   return `<section class="tp"><div class="c">
     <p class="t">${G.esc(m.title)}</p>
     ${m.episode ? `<p>${G.esc(m.episode)}</p>` : ''}
-    <p>Escrito por</p><p>${G.esc(m.author || '')}</p>
+    <p>${T('Escrito por')}</p><p>${G.esc(m.author || '')}</p>
     ${m.basedOn ? `<p style="margin-top:24pt">${G.esc(m.basedOn)}</p>` : ''}
   </div>
   <div class="bl">${G.esc(m.contact || '')}</div>
@@ -583,7 +583,7 @@ F.scriptBodyHTML = function (p) {
 
 F.scriptHTML = function (p, { forWord = false, title = true } = {}) {
   const fontCSS = forWord ? '' : `<style>${window.FONT_CSS || ''}</style>`;
-  return `<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><title>${G.esc(p.meta.title)}</title>${fontCSS}<style>${F.scriptCSS(p, forWord)}</style></head>
+  return `<!DOCTYPE html><html lang="${LANG}"><head><meta charset="utf-8"><title>${G.esc(p.meta.title)}</title>${fontCSS}<style>${F.scriptCSS(p, forWord)}</style></head>
   <body>${title ? F.titlePageHTML(p) : ''}${F.scriptBodyHTML(p)}</body></html>`;
 };
 
@@ -601,7 +601,7 @@ F.exportDOC = function (p) {
   if (m.title) {
     body += `<p style="margin-top:3in;text-align:center;font-weight:bold;text-decoration:underline">${G.esc(m.title.toUpperCase())}</p>`;
     if (m.episode) body += `<p style="text-align:center">${G.esc(m.episode)}</p>`;
-    body += `<p style="text-align:center;margin-top:24pt">Escrito por</p><p style="text-align:center;margin-top:12pt">${G.esc(m.author || '')}</p>`;
+    body += `<p style="text-align:center;margin-top:24pt">${T('Escrito por')}</p><p style="text-align:center;margin-top:12pt">${G.esc(m.author || '')}</p>`;
     if (m.basedOn) body += `<p style="text-align:center;margin-top:24pt">${G.esc(m.basedOn)}</p>`;
     body += `<p style="margin-top:3in">${G.esc(m.contact || '').replace(/\n/g, '<br>')}</p><p>${G.esc([m.draft, m.date].filter(Boolean).join(' — '))}</p>`;
     body += `<br clear=all style="page-break-before:always">`;
@@ -646,7 +646,7 @@ F.exportDOCX = function (p) {
   if (m.title) {
     body += para({ center: 1, before: 0 }, run(m.title.toUpperCase(), 1), '').replace('w:before="0"', 'w:before="4320"');
     if (m.episode) body += para({ center: 1, before: 1 }, run(m.episode));
-    body += para({ center: 1, before: 2 }, run('Escrito por')) + para({ center: 1, before: 1 }, run(m.author || ''));
+    body += para({ center: 1, before: 2 }, run(T('Escrito por'))) + para({ center: 1, before: 1 }, run(m.author || ''));
     if (m.basedOn) body += para({ center: 1, before: 2 }, run(m.basedOn));
     const contact = (m.contact || '').split('\n');
     contact.forEach((l, k) => { body += para({ before: 0 }, run(l)).replace('w:before="0"', k === 0 ? 'w:before="5760"' : 'w:before="0"'); });
@@ -681,7 +681,7 @@ F.exportTXT = function (p) {
   const items = F.prepare(p), lines = [];
   const m = p.meta;
   if (m.title) {
-    lines.push('', '', '', center(m.title.toUpperCase()), '', center('Escrito por'), '', center(m.author || ''), '', '');
+    lines.push('', '', '', center(m.title.toUpperCase()), '', center(T('Escrito por')), '', center(m.author || ''), '', '');
     if (m.contact) lines.push(...m.contact.split('\n'));
     lines.push('', '\f');
   }

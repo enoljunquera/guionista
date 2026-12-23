@@ -57,7 +57,7 @@ G.dossier = {
         if (r.kind === 'image') items.push(`<figure><img src="${await srcOf(r)}" alt="">${cap}</figure>`);
         else if (r.kind === 'video') {
           if (mode === 'file' && o.embedVideos && r.blob) items.push(`<figure><video controls preload="metadata" poster="${r.thumb || ''}" src="${await G.blobToDataURL(r.blob)}"></video>${cap}</figure>`);
-          else items.push(`<figure class="vid"><div class="vt" style="background-image:url('${r.thumb || ''}')"><span>▶</span></div><figcaption>${r.caption ? esc(r.caption) + ' · ' : ''}<em>Vídeo: ${esc(r.name || '')}</em></figcaption></figure>`);
+          else items.push(`<figure class="vid"><div class="vt" style="background-image:url('${r.thumb || ''}')"><span>▶</span></div><figcaption>${r.caption ? esc(r.caption) + ' · ' : ''}<em>${T('Vídeo:')} ${esc(r.name || '')}</em></figcaption></figure>`);
         } else if (r.kind === 'link') {
           items.push(`<figure class="vid"><a href="${esc(r.url)}" target="_blank"><div class="vt" style="background-image:url('${r.thumb || ''}')"><span>▶</span></div></a><figcaption>${r.caption ? esc(r.caption) + ' · ' : ''}<a href="${esc(r.url)}" target="_blank">${esc(r.url.replace(/^https?:\/\//, '').slice(0, 60))}</a></figcaption></figure>`);
         }
@@ -72,8 +72,8 @@ G.dossier = {
     if (o.cover) {
       const cover = m.cover ? await srcOf(media.get(m.cover)) : '';
       body += `<section class="cover ${cover ? 'img' : ''}" ${cover ? `style="background-image:url('${cover}')"` : ''}>
-        <div class="cv"><div class="kick">${esc(m.episode || 'Dossier')}</div><h1>${esc(m.title || 'Sin título')}</h1>
-        ${m.author ? `<div class="by">Escrito por ${esc(m.author)}</div>` : ''}
+        <div class="cv"><div class="kick">${esc(m.episode || 'Dossier')}</div><h1>${esc(m.title || T('Sin título'))}</h1>
+        ${m.author ? `<div class="by">${T('Escrito por')} ${esc(m.author)}</div>` : ''}
         ${m.basedOn ? `<div class="based">${esc(m.basedOn)}</div>` : ''}</div>
         <div class="cf">${nl([m.contact, [m.draft, m.date].filter(Boolean).join(' · ')].filter(Boolean).join('\n'))}</div></section>`;
     }
@@ -81,19 +81,19 @@ G.dossier = {
     if ((o.logline && m.logline) || (o.synopsis && m.synopsis)) {
       body += `<section class="pg">`;
       if (o.logline && m.logline) body += `<h2>Logline</h2><p class="logline">${nl(m.logline)}</p>`;
-      if (o.synopsis && m.synopsis) body += `<h2>Sinopsis</h2><div class="syn">${m.synopsis.split(/\n{2,}/).map(x => `<p>${nl(x)}</p>`).join('')}</div>`;
+      if (o.synopsis && m.synopsis) body += `<h2>${T('Sinopsis')}</h2><div class="syn">${m.synopsis.split(/\n{2,}/).map(x => `<p>${nl(x)}</p>`).join('')}</div>`;
       body += `</section>`;
     }
     // Personajes
     if (o.characters) {
       const chars = this.characters(p).filter(c => !o.onlyWithContent || hasContent('char:' + c.name));
       if (chars.length) {
-        body += `<section class="pg"><h2>Personajes</h2><div class="chars">`;
+        body += `<section class="pg"><h2>${T('Personajes')}</h2><div class="chars">`;
         for (const c of chars) {
           const cc = cards['char:' + c.name] || {};
           const ph = cc.media?.[0] ? await srcOf(media.get(cc.media[0])) : '';
           body += `<div class="chr">${ph ? `<div class="ph" style="background-image:url('${ph}')"></div>` : `<div class="ph none">${esc(c.name[0])}</div>`}
-            <div><h3>${esc(c.name)}</h3>${cc.notes ? `<p>${nl(cc.notes)}</p>` : ''}<div class="st">${c.lines} intervenciones · ${c.scenes.size} escenas</div>
+            <div><h3>${esc(c.name)}</h3>${cc.notes ? `<p>${nl(cc.notes)}</p>` : ''}<div class="st">${T('{0} intervenciones · {1} escenas', c.lines, c.scenes.size)}</div>
             ${cc.media?.length > 1 ? await mediaHTML(cc.media.slice(1)) : ''}</div></div>`;
         }
         body += `</div></section>`;
@@ -106,7 +106,7 @@ G.dossier = {
       const sceneHTML = async s => {
         const c = card(s.e.id);
         if (o.onlyWithContent && !hasContent(s.e.id)) return '';
-        let h = `<article class="scene" style="--cc:${c.color || 'transparent'}"><h4><span class="n">${s.num}</span>${esc(G.printText(s.e) || 'ESCENA SIN TÍTULO')}</h4>`;
+        let h = `<article class="scene" style="--cc:${c.color || 'transparent'}"><h4><span class="n">${s.num}</span>${esc(G.printText(s.e) || T('ESCENA SIN TÍTULO'))}</h4>`;
         if (o.sceneSynopsis && c.synopsis) h += `<p class="ssyn">${nl(c.synopsis)}</p>`;
         if (o.sceneNotes && c.notes) h += `<p class="snote">${nl(c.notes)}</p>`;
         if (o.refs) h += await mediaHTML(c.media);
@@ -122,7 +122,7 @@ G.dossier = {
           else {
             const c = card(x.e.id);
             const inner = await groupHTML(x, lvl + 1);
-            const head = `<${x.kind === 'chapter' ? 'h2' : 'h3'} class="${x.kind}">${esc(G.printText(x.e) || (x.kind === 'chapter' ? 'Capítulo' : 'Secuencia'))}</${x.kind === 'chapter' ? 'h2' : 'h3'}>`;
+            const head = `<${x.kind === 'chapter' ? 'h2' : 'h3'} class="${x.kind}">${esc(G.printText(x.e) || (x.kind === 'chapter' ? T('Capítulo') : T('Secuencia')))}</${x.kind === 'chapter' ? 'h2' : 'h3'}>`;
             const extra = (c.synopsis ? `<p class="gsyn">${nl(c.synopsis)}</p>` : '') + (o.sceneNotes && c.notes ? `<p class="snote">${nl(c.notes)}</p>` : '') + (o.refs ? await mediaHTML(c.media) : '');
             if (o.onlyWithContent && !inner && !extra) continue;
             h += `<div class="grp ${x.kind}">${head}${extra}${inner}</div>`;
@@ -131,7 +131,7 @@ G.dossier = {
         return h;
       };
       const all = await groupHTML(t, 0);
-      if (all) body += `<section class="pg struct">${t.children.some(x => x.kind === 'chapter') ? '' : '<h2>Escenas</h2>'}${all}</section>`;
+      if (all) body += `<section class="pg struct">${t.children.some(x => x.kind === 'chapter') ? '' : `<h2>${T('Escenas')}</h2>`}${all}</section>`;
     }
 
     const pg = o.paper === 'Letter' ? 'Letter' : 'A4';
@@ -180,6 +180,6 @@ figcaption { font-size: 8.5pt; color: #555; margin-top: 3pt; line-height: 1.35; 
 .stext { font: 9.5pt/1.25 "Courier Prime", "Courier New", monospace; margin: 8pt 0 0; padding: 8pt 10pt; background: #fafafa; border: 1px solid #eee; }
 .stext p { margin: 0 0 6pt; } .stext .character { margin: 6pt 0 0 30%; text-transform: uppercase; } .stext .dialogue { margin: 0 15% 6pt 15%; } .stext .paren { margin: 0 25% 0 25%; } .stext .transition { text-align: right; text-transform: uppercase; } .stext .character + .dialogue, .stext .paren + .dialogue { margin-top: 0; }
 `;
-    return `<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><title>${esc(m.title || 'Dossier')} — Dossier</title><style>${css}</style></head><body>${body || '<section class="pg"><p>El dossier está vacío. Activa alguna sección o añade sinopsis y referencias a tus escenas.</p></section>'}</body></html>`;
+    return `<!DOCTYPE html><html lang="${LANG}"><head><meta charset="utf-8"><title>${esc(m.title || 'Dossier')} — Dossier</title><style>${css}</style></head><body>${body || `<section class="pg"><p>${T('El dossier está vacío. Activa alguna sección o añade sinopsis y referencias a tus escenas.')}</p></section>`}</body></html>`;
   },
 };

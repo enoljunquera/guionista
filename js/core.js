@@ -6,16 +6,16 @@ const G = window.G = {};
 
 // ---------- Tipos de elemento ----------
 G.TYPES = {
-  scene:      { name: 'Encabezado de escena', key: '1', next: 'action',   tab: 'action',     stab: 'transition' },
-  action:     { name: 'Acción',               key: '2', next: 'action',   tab: 'character',  stab: 'scene' },
-  character:  { name: 'Personaje',            key: '3', next: 'dialogue', tab: 'transition', stab: 'action' },
-  paren:      { name: 'Acotación ( )',        key: '4', next: 'dialogue', tab: 'dialogue',   stab: 'dialogue' },
-  dialogue:   { name: 'Diálogo',              key: '5', next: 'action',   tab: 'paren',      stab: 'character' },
-  transition: { name: 'Transición',           key: '6', next: 'scene',    tab: 'scene',      stab: 'character' },
-  shot:       { name: 'Plano',                key: '7', next: 'action',   tab: 'action',     stab: 'action' },
-  note:       { name: 'Nota (no se imprime)', key: '8', next: 'action',   tab: 'action',     stab: 'action' },
-  chapter:    { name: 'Capítulo',             key: '9', next: 'sequence', tab: 'sequence',   stab: 'sequence' },
-  sequence:   { name: 'Secuencia',            key: '0', next: 'scene',    tab: 'scene',      stab: 'chapter' },
+  scene:      { name: T('Encabezado de escena'), key: '1', next: 'action',   tab: 'action',     stab: 'transition' },
+  action:     { name: T('Acción'),               key: '2', next: 'action',   tab: 'character',  stab: 'scene' },
+  character:  { name: T('Personaje'),            key: '3', next: 'dialogue', tab: 'transition', stab: 'action' },
+  paren:      { name: T('Acotación ( )'),        key: '4', next: 'dialogue', tab: 'dialogue',   stab: 'dialogue' },
+  dialogue:   { name: T('Diálogo'),              key: '5', next: 'action',   tab: 'paren',      stab: 'character' },
+  transition: { name: T('Transición'),           key: '6', next: 'scene',    tab: 'scene',      stab: 'character' },
+  shot:       { name: T('Plano'),                key: '7', next: 'action',   tab: 'action',     stab: 'action' },
+  note:       { name: T('Nota (no se imprime)'), key: '8', next: 'action',   tab: 'action',     stab: 'action' },
+  chapter:    { name: T('Capítulo'),             key: '9', next: 'sequence', tab: 'sequence',   stab: 'sequence' },
+  sequence:   { name: T('Secuencia'),            key: '0', next: 'scene',    tab: 'scene',      stab: 'chapter' },
   general:    { name: 'General',              key: '',  next: 'general',  tab: 'action',     stab: 'action' },
 };
 G.LEVEL = { chapter: 1, sequence: 2, scene: 3 };       // elementos de estructura
@@ -143,7 +143,7 @@ G.zip = {
     const u8 = new Uint8Array(buf), dv = new DataView(buf), out = {};
     let e = u8.length - 22;
     while (e >= 0 && dv.getUint32(e, true) !== 0x06054b50) e--;
-    if (e < 0) throw new Error('No es un archivo ZIP válido');
+    if (e < 0) throw new Error(T('No es un archivo ZIP válido'));
     const count = dv.getUint16(e + 10, true); let p = dv.getUint32(e + 16, true);
     const dec = new TextDecoder();
     for (let i = 0; i < count; i++) {
@@ -207,10 +207,10 @@ G.db = {
   },
 };
 
-G.newProject = (title = 'Sin título') => ({
+G.newProject = (title = T('Sin título')) => ({
   id: G.uid(), created: Date.now(), updated: Date.now(),
   meta: { title, episode: '', author: '', basedOn: '', draft: '', date: '', contact: '', logline: '', synopsis: '', cover: '' },
-  settings: { paper: 'A4', sceneNumbers: false, contd: true, contdText: '(CONT.)', printSequences: false, printChapters: true },
+  settings: { paper: 'A4', sceneNumbers: false, contd: true, contdText: LANG === 'en' ? '(CONT’D)' : '(CONT.)', printSequences: false, printChapters: true },
   elements: [{ id: G.uid(), t: 'scene', h: '' }],
   cards: {},       // id de elemento o 'char:NOMBRE' -> {synopsis, notes, color, media:[ids]}
 });

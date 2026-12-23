@@ -458,9 +458,11 @@ const E = G.editor = {
 const AC = G.ac = {
   box: null, open: false, items: [], idx: -1, apply: null,
   PREFIX: ['INT. ', 'EXT. ', 'INT./EXT. ', 'EXT./INT. '],
-  TIMES: ['DÍA', 'NOCHE', 'AMANECER', 'ATARDECER', 'CONTINUO', 'MÁS TARDE', 'MOMENTOS DESPUÉS', 'MISMO MOMENTO'],
-  TRANS: ['CORTE A:', 'CORTE DIRECTO A:', 'FUNDIDO A:', 'FUNDIDO A NEGRO.', 'FUNDIDO DESDE NEGRO:', 'ENCADENADO A:', 'CORTE EN CONTINUIDAD:', 'FIN.'],
-  EXT: ['V.O.', 'O.S.', 'OFF', 'CONT.', 'V.O. TELÉFONO'],
+  TIMES: LANG === 'en' ? ['DAY', 'NIGHT', 'DAWN', 'DUSK', 'CONTINUOUS', 'LATER', 'MOMENTS LATER', 'SAME TIME']
+    : ['DÍA', 'NOCHE', 'AMANECER', 'ATARDECER', 'CONTINUO', 'MÁS TARDE', 'MOMENTOS DESPUÉS', 'MISMO MOMENTO'],
+  TRANS: LANG === 'en' ? ['CUT TO:', 'SMASH CUT TO:', 'FADE TO:', 'FADE TO BLACK.', 'FADE IN:', 'DISSOLVE TO:', 'MATCH CUT TO:', 'THE END.']
+    : ['CORTE A:', 'CORTE DIRECTO A:', 'FUNDIDO A:', 'FUNDIDO A NEGRO.', 'FUNDIDO DESDE NEGRO:', 'ENCADENADO A:', 'CORTE EN CONTINUIDAD:', 'FIN.'],
+  EXT: LANG === 'en' ? ['V.O.', 'O.S.', 'O.C.', 'CONT’D', 'FILTERED'] : ['V.O.', 'O.S.', 'OFF', 'CONT.', 'V.O. TELÉFONO'],
   init() {
     this.box = document.createElement('div'); this.box.className = 'ac'; document.body.appendChild(this.box);
     this.box.addEventListener('mousedown', e => {
