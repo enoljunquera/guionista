@@ -17,6 +17,7 @@
 <body>
 <header id="top">
   <div class="brand">Guionista</div>
+  <button id="focusExit" data-cmd="focus">✕ Salir de concentración</button>
   <nav class="menus">
     <div class="menu"><button>Archivo</button>
       <div class="dd">
@@ -54,6 +55,8 @@
         <a data-cmd="report:locs">Informe de localizaciones</a>
         <hr>
         <a data-cmd="focus">Modo concentración <kbd>F10</kbd></a>
+        <a data-cmd="panel:nav">Mostrar / ocultar estructura</a>
+        <a data-cmd="panel:side">Mostrar / ocultar ficha</a>
         <a data-cmd="theme">Tema claro / oscuro</a>
       </div>
     </div>
@@ -93,6 +96,7 @@
         <button data-cmd="addChapter" title="Nuevo capítulo">+ Cap</button>
         <button data-cmd="addSequence" title="Nueva secuencia">+ Sec</button>
         <button data-cmd="addScene" title="Nueva escena">+ Esc</button>
+        <button class="hidep" data-cmd="panel:nav" title="Ocultar estructura">«</button>
       </span>
     </div>
     <input id="navFilter" type="search" placeholder="Filtrar escenas…">
@@ -125,12 +129,13 @@
   </section>
 
   <aside id="side">
-    <div class="ph"><span>Ficha</span></div>
+    <div class="ph"><span>Ficha</span><button class="hidep" data-cmd="panel:side" title="Ocultar ficha">»</button></div>
     <div id="card"></div>
   </aside>
 </main>
 
 <footer id="status">
+  <button id="showNav" class="showp" data-cmd="panel:nav" title="Mostrar estructura">☰ Estructura</button>
   <span id="stType"></span>
   <span id="stPage"></span>
   <span id="stCount"></span>
@@ -140,6 +145,7 @@
     <span class="langs" title="Idioma / Language"><button data-cmd="lang:es">ES</button><button data-cmd="lang:en">EN</button></span>
     <a class="coffee" href="https://revolut.me/enoljunquera" target="_blank" rel="noopener" title="Si Guionista te resulta útil, invítame a un café">☕ <span>Invítame a un café</span></a>
   </span>
+  <button id="showSide" class="showp" data-cmd="panel:side" title="Mostrar ficha">Ficha ☰</button>
 </footer>
 
 <div id="modal" hidden><div class="box"><div class="mh"><span id="mTitle"></span><button id="mClose">✕</button></div><div id="mBody"></div></div></div>
