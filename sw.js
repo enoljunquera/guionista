@@ -1,7 +1,7 @@
 // Service worker de Guionista: guarda la app en caché para usarla sin conexión.
 // IMPORTANTE: cada vez que cambies cualquier archivo de la app, sube el número de VERSION
 // para que el iPad descargue la versión nueva la próxima vez que tenga conexión.
-const VERSION = 'v3';
+const VERSION = 'v4';
 const CACHE = 'guionista-' + VERSION;
 
 const FILES = [
