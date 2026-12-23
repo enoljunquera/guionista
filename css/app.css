@@ -211,3 +211,11 @@ table.rep td.num { text-align: right; font-variant-numeric: tabular-nums; }
 body.v-dossier #side { display: none; }
 input[type=color] { height: 34px; padding: 2px 4px; }
 .tlabel { left: auto; right: calc(100% - 1.18in); text-align: right; }
+
+/* ---------- mostrar / ocultar paneles ---------- */
+body.hide-nav #nav, body.hide-side #side { display: none; }
+.ph .hidep, .ph .act .hidep { font-size: 15px; line-height: 1; padding: 1px 7px; color: var(--muted); text-transform: none; letter-spacing: 0; }
+.showp { display: none; padding: 1px 9px; font-size: 11px; font-weight: 600; color: var(--ink); background: var(--bg); border: 1px solid var(--line); border-radius: 999px; white-space: nowrap; }
+body.hide-nav #showNav, body.hide-side #showSide { display: inline-flex; }
+#focusExit { display: none; font-size: 12px; font-weight: 600; background: var(--bg); border: 1px solid var(--line); border-radius: 999px; padding: 3px 12px; }
+body.focus #focusExit { display: inline-block; }
