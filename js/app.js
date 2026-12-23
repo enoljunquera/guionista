@@ -995,3 +995,15 @@ const A = G.app = {
 };
 
 A.start();
+
+// ---------------- mostrar / ocultar paneles ----------------
+// «Estructura» (izquierda) y «Ficha» (derecha) se ocultan por separado; se recuerda en este dispositivo.
+Object.assign(A.cmds, {
+  panel(which) {
+    const cls = which === 'nav' ? 'hide-nav' : 'hide-side';
+    document.body.classList.toggle(cls);
+    try { localStorage.setItem('guionista.' + cls, document.body.classList.contains(cls) ? '1' : ''); } catch { }
+    this.pageMarks();
+  },
+});
+for (const cls of ['hide-nav', 'hide-side']) { try { if (localStorage.getItem('guionista.' + cls)) document.body.classList.add(cls); } catch { } }
