@@ -326,3 +326,16 @@
   window.T = T;
   window.I18N = { lang: LANG, EN, T, apply };
 })();
+
+// ---------- paneles (v4) ----------
+Object.assign(I18N.EN, {
+  'Ocultar estructura': 'Hide structure',
+  'Ocultar ficha': 'Hide details',
+  'Mostrar estructura': 'Show structure',
+  'Mostrar ficha': 'Show details',
+  '☰ Estructura': '☰ Structure',
+  'Ficha ☰': 'Details ☰',
+  'Mostrar / ocultar estructura': 'Show / hide structure',
+  'Mostrar / ocultar ficha': 'Show / hide details',
+  '✕ Salir de concentración': '✕ Exit focus mode',
+});
