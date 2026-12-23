@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Guionista</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='6' fill='%23222'/><text x='16' y='23' font-family='Courier New' font-weight='bold' font-size='20' fill='%23f5c542' text-anchor='middle'>G</text></svg>">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="theme-color" content="#222222">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Guionista">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+<header id="top">
+  <div class="brand">Guionista</div>
+  <nav class="menus">
+    <div class="menu"><button>Archivo</button>
+      <div class="dd">
+        <a data-cmd="newProject">Nuevo proyecto</a>
+        <a data-cmd="projects">Mis proyectos…</a>
+        <hr>
+        <a data-cmd="open">Abrir / importar archivo… <kbd>Ctrl+O</kbd></a>
+        <a data-cmd="save">Guardar proyecto (.guion) <kbd>Ctrl+S</kbd></a>
+        <a data-cmd="saveAs">Guardar como…</a>
+        <hr>
+        <a data-cmd="titlePage">Página de título y datos…</a>
+        <a data-cmd="settings">Ajustes del documento…</a>
+      </div>
+    </div>
+    <div class="menu"><button>Exportar</button>
+      <div class="dd">
+        <a data-cmd="exportPDF">PDF (imprimir) <kbd>Ctrl+P</kbd></a>
+        <a data-cmd="exportFDX">Final Draft (.fdx)</a>
+        <a data-cmd="exportDOCX">Word (.docx)</a>
+        <a data-cmd="exportDOC">Word 97-2003 (.doc)</a>
+        <a data-cmd="exportTrelby">Trelby (.trelby)</a>
+        <a data-cmd="exportFountain">Fountain (.fountain)</a>
+        <a data-cmd="exportTXT">Texto (.txt)</a>
+        <hr>
+        <a data-cmd="dossier">Dossier (PDF / HTML)…</a>
+      </div>
+    </div>
+    <div class="menu"><button>Herramientas</button>
+      <div class="dd">
+        <a data-cmd="find">Buscar y reemplazar <kbd>Ctrl+F</kbd></a>
+        <a data-cmd="gotoScene">Ir a escena… <kbd>Ctrl+G</kbd></a>
+        <hr>
+        <a data-cmd="report:chars">Informe de personajes</a>
+        <a data-cmd="report:scenes">Informe de escenas</a>
+        <a data-cmd="report:locs">Informe de localizaciones</a>
+        <hr>
+        <a data-cmd="focus">Modo concentración <kbd>F10</kbd></a>
+        <a data-cmd="theme">Tema claro / oscuro</a>
+      </div>
+    </div>
+    <div class="menu"><button>Ayuda</button>
+      <div class="dd">
+        <a data-cmd="help">Atajos de teclado</a>
+      </div>
+    </div>
+  </nav>
+  <div class="views">
+    <button data-view="script" class="on">Guion</button>
+    <button data-view="cards">Tarjetas</button>
+    <button data-view="dossier">Dossier</button>
+  </div>
+  <div class="tools">
+    <select id="typeSel" title="Tipo de elemento (Alt+número)"></select>
+    <button data-fmt="bold" title="Negrita (Ctrl+B)"><b>N</b></button>
+    <button data-fmt="italic" title="Cursiva (Ctrl+I)"><i>K</i></button>
+    <button data-fmt="underline" title="Subrayado (Ctrl+U)"><u>S</u></button>
+    <span class="sep"></span>
+    <button data-cmd="undo" title="Deshacer (Ctrl+Z)">↶</button>
+    <button data-cmd="redo" title="Rehacer (Ctrl+Y)">↷</button>
+    <button data-cmd="find" title="Buscar (Ctrl+F)">⌕</button>
+    <select id="zoomSel" title="Zoom">
+      <option value="0.8">80%</option><option value="0.9">90%</option><option value="1" selected>100%</option><option value="1.15">115%</option><option value="1.3">130%</option><option value="1.5">150%</option>
+    </select>
+  </div>
+</header>
+
+<main id="main">
+  <aside id="nav">
+    <div class="ph">
+      <span>Estructura</span>
+      <span class="act">
+        <button data-cmd="addChapter" title="Nuevo capítulo">+ Cap</button>
+        <button data-cmd="addSequence" title="Nueva secuencia">+ Sec</button>
+        <button data-cmd="addScene" title="Nueva escena">+ Esc</button>
+      </span>
+    </div>
+    <input id="navFilter" type="search" placeholder="Filtrar escenas…">
+    <div id="tree"></div>
+  </aside>
+
+  <section id="center">
+    <div id="findBar" hidden>
+      <input id="findIn" placeholder="Buscar">
+      <input id="replIn" placeholder="Reemplazar por">
+      <label><input type="checkbox" id="findCase"> Aa</label>
+      <button id="findPrev">↑</button><button id="findNext">↓</button>
+      <button id="replOne">Reemplazar</button><button id="replAll">Todo</button>
+      <span id="findInfo"></span>
+      <button id="findClose">✕</button>
+    </div>
+    <div id="view-script" class="view on">
+      <div id="paperWrap">
+        <div id="page">
+          <div id="marks"></div>
+          <div id="script" contenteditable="true" spellcheck="true" lang="es"></div>
+        </div>
+      </div>
+    </div>
+    <div id="view-cards" class="view"><div id="cards"></div></div>
+    <div id="view-dossier" class="view">
+      <div id="dossierCfg"></div>
+      <div id="dossierPrev"><iframe id="dossierFrame" title="Vista previa del dossier"></iframe></div>
+    </div>
+  </section>
+
+  <aside id="side">
+    <div class="ph"><span>Ficha</span></div>
+    <div id="card"></div>
+  </aside>
+</main>
+
+<footer id="status">
+  <span id="stType"></span>
+  <span id="stPage"></span>
+  <span id="stCount"></span>
+  <span class="grow"></span>
+  <span id="stSave"></span>
+</footer>
+
+<div id="modal" hidden><div class="box"><div class="mh"><span id="mTitle"></span><button id="mClose">✕</button></div><div id="mBody"></div></div></div>
+<div id="lightbox" hidden></div>
+<div id="toast"></div>
+<input type="file" id="fileOpen" hidden accept=".guion,.fdx,.trelby,.fountain,.spmd,.txt,.celtx,.fadein,.highland,.docx,.xml,.html,.htm,.doc,.pdf,.json">
+<input type="file" id="fileMedia" hidden multiple accept="image/*,video/*">
+
+<script src="js/fonts.js"></script>
+<script src="js/core.js"></script>
+<script src="js/formats.js"></script>
+<script src="js/editor.js"></script>
+<script src="js/dossier.js"></script>
+<script src="js/app.js"></script>
+<script>
+// Modo sin conexión: registra el service worker y pide almacenamiento persistente
+if ('serviceWorker' in navigator && location.protocol !== 'file:') {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('sw.js').catch(e => console.warn('Service worker no registrado:', e));
+  });
+}
+if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
+</script>
+</body>
+</html>
